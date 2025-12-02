@@ -34,6 +34,7 @@ private:
     unsigned int frequency_table[256];
     string huffman_codes[256];
     HuffmanNode* root;
+
     priority_queue<HuffmanNode*, vector<HuffmanNode*>, CompareNode> min_heap;
 
     string input_file;
@@ -59,6 +60,7 @@ public:
     ~HuffmanCompressor();
 
     string read_input_file();
+
     void write_encoded_file(const string& encoded);
     void write_decoded_file(const string& decoded);
 
@@ -72,4 +74,4 @@ public:
     void show_menu();
 };
 
-#endif ya sabsa best hein efficent bhi hein
+#endif
