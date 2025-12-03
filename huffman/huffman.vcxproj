@@ -130,11 +130,16 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="huffman.cpp" />
-    <ClCompile Include="SMS.cpp" />
+    <ClCompile Include="DRIVER_FUNCTION.cpp" />
+    <ClCompile Include="HUFFMAN_TREE.cpp" />
+    <ClCompile Include="FileHandling.cpp" />
+    <ClCompile Include="SMS_COMPRESSOR.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="SMS.h" />
+    <ClInclude Include="HUFFMAN_TREE.h" />
+    <ClInclude Include="FileHandling.h" />
+    <ClInclude Include="NODE.h" />
+    <ClInclude Include="SMS_COMPRESSOR.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
