@@ -1,0 +1,3 @@
+cd 'c:\Users\shaar\Downloads\Project\Project\DSAproject\huffman\huffman'; C:\msys64\ucrt64\bin\g++.exe -fdiagnostics-color=always -g server.cpp HUFFMAN_TREE.cpp FileHandling.cpp -o server.exe -lws2_32 2>&1 
+
+cd 'c:\Users\shaar\Downloads\Project\Project\DSAproject\huffman\huffman'; .\server.exe

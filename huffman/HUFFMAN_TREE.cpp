@@ -1,10 +1,5 @@
-#include "SMS_COMPRESSOR.h"
 #include "HUFFMAN_TREE.h"
 #include <iostream>
-#include <fstream>
-#include <queue>
-#include <string>
-#include <vector>
 using namespace std;
 
 HuffmanTree::HuffmanTree() : root(nullptr) {
@@ -19,12 +14,22 @@ HuffmanTree::~HuffmanTree() {
 }
 
 void HuffmanTree::count_frequency(const string& text) {
-    for (int i = 0; i < 256; i++) {
+    for (int i = 0; i < 256; i++)
         frequency_table[i] = 0;
-    }
-    for (char ch : text) {
-        frequency_table[(unsigned char)ch]++;
-    }
+
+    for (unsigned char ch : text)
+        frequency_table[ch]++;
+}
+
+void HuffmanTree::build_tree(const string& text) {
+    count_frequency(text);
+
+    // clear previous heap
+    while (!min_heap.empty())
+        min_heap.pop();
+
+    build_huffman_tree();
+    generate_codes(root, "");
 }
 
 void HuffmanTree::build_huffman_tree() {
@@ -34,25 +39,26 @@ void HuffmanTree::build_huffman_tree() {
             min_heap.push(node);
         }
     }
+
+    if (min_heap.empty()) return;
+
     while (min_heap.size() > 1) {
-        HuffmanNode* left = min_heap.top();
-        min_heap.pop();
-        HuffmanNode* right = min_heap.top();
-        min_heap.pop();
-        int combinedFreq = left->frequency + right->frequency;
-        HuffmanNode* parent = new HuffmanNode('\0', combinedFreq);
+        HuffmanNode* left = min_heap.top(); min_heap.pop();
+        HuffmanNode* right = min_heap.top(); min_heap.pop();
+
+        HuffmanNode* parent = new HuffmanNode('\0', left->frequency + right->frequency);
         parent->left = left;
         parent->right = right;
+
         min_heap.push(parent);
     }
-    if (!min_heap.empty()) {
-        root = min_heap.top();
-        min_heap.pop();
-    }
+
+    root = min_heap.top();
+    min_heap.pop();
 }
 
 void HuffmanTree::generate_codes(HuffmanNode* node, const string& code) {
-    if (node == nullptr) return;
+    if (!node) return;
     if (node->is_leaf()) {
         huffman_codes[(unsigned char)node->data] = code;
         return;
@@ -61,18 +67,47 @@ void HuffmanTree::generate_codes(HuffmanNode* node, const string& code) {
     generate_codes(node->right, code + "1");
 }
 
+string HuffmanTree::encode_text(const string& text) {
+    string encoded;
+    for (unsigned char ch : text)
+        encoded += huffman_codes[ch];
+    return encoded;
+}
+
+string HuffmanTree::decode_text(const string& encoded) {
+    string decoded = "";
+    HuffmanNode* curr = root;
+
+    for (char bit : encoded) {
+        if (bit == '0') curr = curr->left;
+        else curr = curr->right;
+
+        if (curr->is_leaf()) {
+            decoded += curr->data;
+            curr = root;
+        }
+    }
+
+    return decoded;
+}
+
 void HuffmanTree::delete_tree(HuffmanNode* node) {
-    if (node == nullptr) return;
+    if (!node) return;
     delete_tree(node->left);
     delete_tree(node->right);
     delete node;
 }
 
-string HuffmanTree::encode_text(const string& text) {
-    string binary_encoded = "";
-    for (char ch : text) {
-        binary_encoded += huffman_codes[(unsigned char)ch];
+void HuffmanTree::display_frequency_table() const {
+    for (int i = 0; i < 256; i++) {
+        if (frequency_table[i] > 0)
+            cout << (char)i << " : " << frequency_table[i] << endl;
     }
-    return binary_encoded;
 }
 
+void HuffmanTree::display_huffman_codes() const {
+    for (int i = 0; i < 256; i++) {
+        if (huffman_codes[i] != "")
+            cout << (char)i << " : " << huffman_codes[i] << endl;
+    }
+}

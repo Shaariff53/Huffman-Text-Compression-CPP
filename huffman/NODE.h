@@ -1,3 +1,6 @@
+
+
+
 #pragma once
 
 struct HuffmanNode {
@@ -17,7 +20,7 @@ struct HuffmanNode {
 
 struct Compare_the_Nodes {
     inline bool operator()(const HuffmanNode* a, const HuffmanNode* b) const {
-        return a->frequency > b->frequency;
+        return a->frequency < b->frequency;
     }
 };
 
