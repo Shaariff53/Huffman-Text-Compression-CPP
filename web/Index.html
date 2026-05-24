@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emergency SMS Compressor - Critical Alert System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', 'Helvetica', sans-serif;
+            background: linear-gradient(135deg, #d32f2f 0%, #ff6f00 50%, #1565c0 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            border-bottom: 3px solid #fff;
+            padding-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 2.8em;
+            margin-bottom: 10px;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.5);
+            font-weight: bold;
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.95;
+            font-weight: 600;
+        }
+
+        .status-badge {
+            display: inline-block;
+            background: #ff4444;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            margin-top: 10px;
+            font-size: 0.95em;
+            font-weight: bold;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+            border-left: 5px solid #d32f2f;
+        }
+
+        .card h2 {
+            color: #d32f2f;
+            margin-bottom: 20px;
+            font-size: 1.6em;
+            border-bottom: 2px solid #ff6f00;
+            padding-bottom: 10px;
+            font-weight: bold;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 200px;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            resize: vertical;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #d32f2f;
+            box-shadow: 0 0 8px rgba(211, 47, 47, 0.4);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 5px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-compress {
+            background: linear-gradient(135deg, #d32f2f, #c62828);
+            color: white;
+        }
+
+        .btn-compress:hover {
+            background: linear-gradient(135deg, #f44336, #d32f2f);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(211, 47, 47, 0.4);
+        }
+
+        .btn-decompress {
+            background: linear-gradient(135deg, #ff6f00, #e65100);
+            color: white;
+        }
+
+        .btn-decompress:hover {
+            background: linear-gradient(135deg, #ff9100, #ff6f00);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(255, 111, 0, 0.4);
+        }
+
+        .btn-copy {
+            background: linear-gradient(135deg, #f57c00, #e65100);
+            color: white;
+            flex: 0.5;
+        }
+
+        .btn-copy:hover {
+            background: linear-gradient(135deg, #ff9100, #f57c00);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(245, 124, 0, 0.4);
+        }
+
+        .btn-clear {
+            background: linear-gradient(135deg, #1565c0, #0d47a1);
+            color: white;
+            flex: 0.5;
+        }
+
+        .btn-clear:hover {
+            background: linear-gradient(135deg, #1976d2, #1565c0);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(21, 101, 192, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .stats {
+            background: #fff3e0;
+            border-radius: 5px;
+            padding: 20px;
+            margin-top: 20px;
+            border-left: 5px solid #ff6f00;
+        }
+
+        .stats h3 {
+            color: #d32f2f;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+            font-weight: bold;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .stat-item {
+            padding: 10px;
+            background: white;
+            border-left: 4px solid #d32f2f;
+            border-radius: 3px;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #d32f2f;
+        }
+
+        .alert {
+            padding: 12px 20px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            display: none;
+            animation: slideIn 0.3s ease;
+        }
+
+        .alert.show {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-10px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .alert-success {
+            background: linear-gradient(135deg, #c8e6c9, #a5d6a7);
+            color: #1b5e20;
+            border: 2px solid #2e7d32;
+            border-left: 5px solid #2e7d32;
+            font-weight: bold;
+        }
+
+        .alert-error {
+            background: linear-gradient(135deg, #ffcdd2, #ef9a9a);
+            color: #b71c1c;
+            border: 2px solid #d32f2f;
+            border-left: 5px solid #d32f2f;
+            font-weight: bold;
+        }
+
+        .alert-info {
+            background: linear-gradient(135deg, #bbdefb, #90caf9);
+            color: #0d47a1;
+            border: 2px solid #1565c0;
+            border-left: 5px solid #1565c0;
+            font-weight: bold;
+        }
+
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .button-group button {
+                flex: 1 !important;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🗜️ Huffman Compression</h1>
+            <p class="subtitle">C++ Backend Powered</p>
+            <div class="status-badge">✅ C++ Backend Only</div>
+        </header>
+
+        <div class="main-grid">
+            
+            <div class="card">
+                <h2>Compress Text</h2>
+                <div id="compressAlert" class="alert"></div>
+                
+                <label for="inputText" style="display: block; margin-bottom: 10px; color: #666; font-weight: bold;">
+                    Enter text to compress:
+                </label>
+                <textarea id="inputText" placeholder="Enter the text you want to compress..."></textarea>
+                
+                <div class="button-group">
+                    <button class="btn-compress" onclick="compressText()">🔐 Compress</button>
+                    <button class="btn-clear" onclick="clearAll()">Clear</button>
+                </div>
+
+                <div class="stats">
+                    <h3>Compression Stats</h3>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-label">Original Size</div>
+                            <div class="stat-value" id="originalSize">0 bytes</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Compressed Size</div>
+                            <div class="stat-value" id="compressedSize">0 bits</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Compression Ratio</div>
+                            <div class="stat-value" id="compressionRatio">0%</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">Space Saved</div>
+                            <div class="stat-value" id="spaceSaved">0%</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            
+            <div class="card">
+                <h2>Decompress Text</h2>
+                <div id="decompressAlert" class="alert"></div>
+
+                <label for="encodedText" style="display: block; margin-bottom: 10px; color: #666; font-weight: bold;">
+                    Encoded text (binary):
+                </label>
+                <textarea id="encodedText" placeholder="Encoded text will appear here..."></textarea>
+
+                <label for="decodedText" style="display: block; margin-bottom: 10px; color: #666; font-weight: bold; margin-top: 15px;">
+                    Decompressed text:
+                </label>
+                <textarea id="decodedText" placeholder="Decompressed text will appear here..." readonly></textarea>
+
+                <div class="button-group">
+                    <button class="btn-decompress" onclick="decompressText()">🔓 Decompress</button>
+                    <button class="btn-copy" onclick="copyEncoded()">📋 Copy</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8080';
+
+        
+        async function compressText() {
+            const inputText = document.getElementById('inputText').value;
+            
+            if (!inputText.trim()) {
+                showAlert('compressAlert', '❌ Please enter some text to compress!', 'error');
+                return;
+            }
+
+            const btn = event.target;
+            btn.disabled = true;
+            btn.textContent = '⏳ Compressing...';
+
+            try {
+                const response = await fetch(`${API_URL}/api/compress`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ text: inputText })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                if (data.success) {
+                    document.getElementById('encodedText').value = data.encoded;
+                    updateStats(data.originalSize, data.compressedSize, data.compressionRatio, data.spaceSaved);
+                    showAlert('compressAlert', '✅ Compression successful via C++ Backend!', 'success');
+                } else {
+                    throw new Error(data.error || 'Unknown error');
+                }
+            } catch (error) {
+                console.error('Compression error:', error);
+                showAlert('compressAlert', `❌ Error: ${error.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🔐 Compress';
+            }
+        }
+
+        
+        async function decompressText() {
+            const encodedText = document.getElementById('encodedText').value;
+            const originalTextInput = document.getElementById('inputText').value;
+
+            if (!encodedText.trim()) {
+                showAlert('decompressAlert', '❌ No encoded text to decompress!', 'error');
+                return;
+            }
+
+            const btn = event.target;
+            btn.disabled = true;
+            btn.textContent = '⏳ Decompressing...';
+
+            try {
+                const response = await fetch(`${API_URL}/api/decompress`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ 
+                        encoded: encodedText,
+                        originalText: originalTextInput 
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                if (data.success) {
+                    document.getElementById('decodedText').value = data.decoded;
+                    showAlert('decompressAlert', '✅ Decompression successful via C++ Backend!', 'success');
+                } else {
+                    throw new Error(data.error || 'Unknown error');
+                }
+            } catch (error) {
+                console.error('Decompression error:', error);
+                showAlert('decompressAlert', `❌ Error: ${error.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🔓 Decompress';
+            }
+        }
+
+        
+        function updateStats(originalSize, compressedSize, ratio, saved) {
+            document.getElementById('originalSize').textContent = originalSize + ' bytes';
+            document.getElementById('compressedSize').textContent = compressedSize + ' bits';
+            document.getElementById('compressionRatio').textContent = ratio.toFixed(2) + '%';
+            document.getElementById('spaceSaved').textContent = saved.toFixed(2) + '%';
+        }
+
+        
+        function showAlert(elementId, message, type) {
+            const alert = document.getElementById(elementId);
+            alert.className = `alert alert-${type} show`;
+            alert.textContent = message;
+            setTimeout(() => alert.classList.remove('show'), 4000);
+        }
+
+        
+        function clearAll() {
+            document.getElementById('inputText').value = '';
+            document.getElementById('encodedText').value = '';
+            document.getElementById('decodedText').value = '';
+            document.getElementById('originalSize').textContent = '0 bytes';
+            document.getElementById('compressedSize').textContent = '0 bits';
+            document.getElementById('compressionRatio').textContent = '0%';
+            document.getElementById('spaceSaved').textContent = '0%';
+        }
+
+        
+        function copyEncoded() {
+            const encoded = document.getElementById('encodedText');
+            if (!encoded.value) {
+                showAlert('decompressAlert', 'Nothing to copy!', 'info');
+                return;
+            }
+            
+            navigator.clipboard.writeText(encoded.value).then(() => {
+                showAlert('decompressAlert', '📋 Copied to clipboard!', 'success');
+            }).catch(() => {
+                showAlert('decompressAlert', '❌ Copy failed!', 'error');
+            });
+        }
+    </script>
+</body>
+</html>
