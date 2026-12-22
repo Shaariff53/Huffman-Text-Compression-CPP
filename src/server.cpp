@@ -28,9 +28,10 @@ int main() {
     cout << "============================================\n" << endl;
 
     
-    svr.Get("/", [](const Request& req, Response& res) {
+    svr.Get("/", [](const Request&, Response& res) {
         
-        ifstream file("Index.html");
+        ifstream file("web/Index.html");
+        if (!file.is_open()) file.open("Index.html");
         if (file.is_open()) {
             stringstream buffer;
             buffer << file.rdbuf();
@@ -42,7 +43,7 @@ int main() {
     });
 
     
-    svr.Get("/api/health", [](const Request& req, Response& res) {
+    svr.Get("/api/health", [](const Request&, Response& res) {
         enableCORS(res);
         json response;
         response["status"] = "online";
@@ -161,19 +162,19 @@ int main() {
     });
 
     
-    svr.Options("/api/compress", [](const Request& req, Response& res) {
+    svr.Options("/api/compress", [](const Request&, Response& res) {
         enableCORS(res);
         res.set_content("", "text/plain");
     });
     
-    svr.Options("/api/decompress", [](const Request& req, Response& res) {
+    svr.Options("/api/decompress", [](const Request&, Response& res) {
         enableCORS(res);
         res.set_content("", "text/plain");
     });
 
     
     cout << "Starting server..." << endl;
-    if (!svr.listen("0.0.0.0", 8080)) {
+    if (!svr.listen("127.0.0.1", 8080)) {
         cerr << "Error: Could not start server on port 8080!" << endl;
         cerr << "Make sure port 8080 is not already in use." << endl;
         return 1;

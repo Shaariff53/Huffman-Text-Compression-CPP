@@ -23,6 +23,11 @@ void SMS_Compressor::compress() {
 }
 
 void SMS_Compressor::decompress() {
+    if (original_text.empty()) {
+        cout << "Compress a file first: the Huffman tree is kept in memory only.\n";
+        return;
+    }
+
     ifstream file("encoded.txt");
     if (!file.is_open()) {
         cout << "Encoded file is missing!\n";
@@ -47,7 +52,7 @@ void SMS_Compressor::show_menu() {
         cout << "2. Decompress\n";
         cout << "3. Exit\n";
         cout << "Enter your choice: ";
-        cin >> choice;
+        if (!(cin >> choice)) break;
 
         switch (choice) {
         case 1: compress(); break;

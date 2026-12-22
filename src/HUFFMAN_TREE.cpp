@@ -22,6 +22,12 @@ void HuffmanTree::count_frequency(const string& text) {
 }
 
 void HuffmanTree::build_tree(const string& text) {
+    // Discard any tree and codes left over from a previous call.
+    delete_tree(root);
+    root = nullptr;
+    for (string& code : huffman_codes)
+        code.clear();
+
     count_frequency(text);
 
     // clear previous heap
@@ -29,7 +35,11 @@ void HuffmanTree::build_tree(const string& text) {
         min_heap.pop();
 
     build_huffman_tree();
-    generate_codes(root, "");
+    // A single distinct character gives a one-node tree, which still needs a code.
+    if (root && root->is_leaf())
+        huffman_codes[(unsigned char)root->data] = "0";
+    else
+        generate_codes(root, "");
 }
 
 void HuffmanTree::build_huffman_tree() {
@@ -76,6 +86,9 @@ string HuffmanTree::encode_text(const string& text) {
 
 string HuffmanTree::decode_text(const string& encoded) {
     string decoded = "";
+    if (!root) return decoded;
+    if (root->is_leaf()) return string(encoded.size(), root->data);
+
     HuffmanNode* curr = root;
 
     for (char bit : encoded) {

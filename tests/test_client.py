@@ -1,53 +1,34 @@
-import socket
+"""End-to-end check of the HTTP API. Start the server first, then run this script."""
+
 import json
+import urllib.request
 
-def send_request(method, path, body=None):
-    """Send HTTP request to the server"""
-    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    sock.connect(('localhost', 8080))
-    
-    # Build HTTP request
-    request_line = f"{method} {path} HTTP/1.1\r\n"
-    headers = "Host: localhost:8080\r\nContent-Type: application/json\r\n"
-    
-    if body:
-        body_str = json.dumps(body)
-        headers += f"Content-Length: {len(body_str)}\r\n"
-        request = request_line + headers + "Connection: close\r\n\r\n" + body_str
-    else:
-        request = request_line + headers + "Connection: close\r\n\r\n"
-    
-    sock.sendall(request.encode())
-    
-    # Receive response
-    response = b""
-    while True:
-        chunk = sock.recv(4096)
-        if not chunk:
-            break
-        response += chunk
-    
-    sock.close()
-    
-    # Parse response
-    response_str = response.decode('utf-8', errors='ignore')
-    # Extract body (after headers)
-    body_start = response_str.find('\r\n\r\n')
-    if body_start != -1:
-        return response_str[body_start + 4:]
-    return response_str
+BASE_URL = "http://localhost:8080"
 
-# Test health check
-print("=== Health Check ===")
-response = send_request('GET', '/api/health')
-print(response)
 
-# Test compression
-print("\n=== Compression Test ===")
-response = send_request('POST', '/api/compress', {'text': 'hello world hello'})
-print(response)
+def call(path, body=None):
+    data = json.dumps(body).encode() if body is not None else None
+    request = urllib.request.Request(
+        BASE_URL + path, data=data, headers={"Content-Type": "application/json"}
+    )
+    with urllib.request.urlopen(request, timeout=10) as response:
+        return json.load(response)
 
-# Test decompression
-print("\n=== Decompression Test ===")
-response = send_request('POST', '/api/decompress', {'encoded': '101010', 'originalText': 'hello world'})
-print(response)
+
+def main():
+    assert call("/api/health")["status"] == "online"
+
+    for text in ("hello world hello", 'Commas, "quotes"\nand newlines', "long text, " * 2000):
+        compressed = call("/api/compress", {"text": text})
+        assert compressed["success"], compressed
+        restored = call(
+            "/api/decompress", {"encoded": compressed["encoded"], "originalText": text}
+        )
+        assert restored["decoded"] == text
+        print(f"[PASS] {len(text)} chars, {compressed['spaceSaved']:.1f}% saved")
+
+    print("All API checks passed")
+
+
+if __name__ == "__main__":
+    main()

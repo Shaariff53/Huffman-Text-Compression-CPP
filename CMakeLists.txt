@@ -14,13 +14,6 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 # Add include directories
 include_directories(${CMAKE_SOURCE_DIR}/include)
 
-# Source files
-set(SOURCES
-    src/HUFFMAN_TREE.cpp
-    src/FileHandling.cpp
-    src/SMS_COMPRESSOR.cpp
-)
-
 set(SERVER_SOURCES
     src/server.cpp
     src/HUFFMAN_TREE.cpp
@@ -58,10 +51,14 @@ else()
     target_compile_options(server PRIVATE -O2)
 endif()
 
+# Tests
+enable_testing()
+add_executable(huffman_tests tests/test_huffman.cpp src/HUFFMAN_TREE.cpp)
+add_test(NAME huffman_tests COMMAND huffman_tests)
+
 # Installation targets
 install(TARGETS huffman server DESTINATION bin)
-install(FILES README.md LICENSE CONTRIBUTING.md DESTINATION .)
-install(DIRECTORY docs DESTINATION .)
+install(FILES README.md LICENSE DESTINATION .)
 install(FILES web/Index.html DESTINATION web)
 
 # Print summary

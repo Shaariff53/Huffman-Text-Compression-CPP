@@ -18,9 +18,10 @@ struct HuffmanNode {
     }
 };
 
+// Orders std::priority_queue as a min-heap (lowest frequency on top).
 struct Compare_the_Nodes {
     inline bool operator()(const HuffmanNode* a, const HuffmanNode* b) const {
-        return a->frequency < b->frequency;
+        return a->frequency > b->frequency;
     }
 };
 

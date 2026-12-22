@@ -1,11 +1,17 @@
 #ifndef JSON_HPP
 #define JSON_HPP
 
+// Minimal JSON type written for this project: flat objects with string, number and
+// boolean values. Its interface mirrors a small part of nlohmann/json, but it is not
+// that library.
+
 #include <string>
 #include <map>
 #include <vector>
 #include <sstream>
 #include <memory>
+#include <cstdio>
+#include <stdexcept>
 
 namespace nlohmann {
 
@@ -26,6 +32,109 @@ private:
     std::string string_value;
     double number_value = 0;
     bool boolean_value = false;
+
+    static void skip_space(const std::string& s, size_t& pos) {
+        while (pos < s.size() && (s[pos] == ' ' || s[pos] == '\t' || s[pos] == '\n' || s[pos] == '\r')) ++pos;
+    }
+
+    static void expect(const std::string& s, size_t& pos, char c) {
+        skip_space(s, pos);
+        if (pos >= s.size() || s[pos] != c)
+            throw std::runtime_error(std::string("Invalid JSON: expected '") + c + "'");
+        ++pos;
+    }
+
+    static unsigned parse_hex4(const std::string& s, size_t& pos) {
+        if (pos + 4 > s.size()) throw std::runtime_error("Invalid JSON: bad \\u escape");
+        unsigned code = static_cast<unsigned>(std::stoul(s.substr(pos, 4), nullptr, 16));
+        pos += 4;
+        return code;
+    }
+
+    static void append_utf8(std::string& out, unsigned cp) {
+        if (cp < 0x80) {
+            out += static_cast<char>(cp);
+        } else if (cp < 0x800) {
+            out += static_cast<char>(0xC0 | (cp >> 6));
+            out += static_cast<char>(0x80 | (cp & 0x3F));
+        } else if (cp < 0x10000) {
+            out += static_cast<char>(0xE0 | (cp >> 12));
+            out += static_cast<char>(0x80 | ((cp >> 6) & 0x3F));
+            out += static_cast<char>(0x80 | (cp & 0x3F));
+        } else {
+            out += static_cast<char>(0xF0 | (cp >> 18));
+            out += static_cast<char>(0x80 | ((cp >> 12) & 0x3F));
+            out += static_cast<char>(0x80 | ((cp >> 6) & 0x3F));
+            out += static_cast<char>(0x80 | (cp & 0x3F));
+        }
+    }
+
+    static std::string parse_string(const std::string& s, size_t& pos) {
+        expect(s, pos, '"');
+        std::string out;
+        while (pos < s.size()) {
+            char c = s[pos++];
+            if (c == '"') return out;
+            if (c != '\\') {
+                out += c;
+                continue;
+            }
+            if (pos >= s.size()) break;
+            char escape = s[pos++];
+            switch (escape) {
+                case 'n': out += '\n'; break;
+                case 't': out += '\t'; break;
+                case 'r': out += '\r'; break;
+                case 'b': out += '\b'; break;
+                case 'f': out += '\f'; break;
+                case 'u': {
+                    unsigned cp = parse_hex4(s, pos);
+                    if (cp >= 0xD800 && cp < 0xDC00 && s.compare(pos, 2, "\\u") == 0) {
+                        pos += 2;
+                        cp = 0x10000 + ((cp - 0xD800) << 10) + (parse_hex4(s, pos) - 0xDC00);
+                    }
+                    append_utf8(out, cp);
+                    break;
+                }
+                default: out += escape;
+            }
+        }
+        throw std::runtime_error("Invalid JSON: unterminated string");
+    }
+
+    static json parse_value(const std::string& s, size_t& pos) {
+        if (pos < s.size() && s[pos] == '"') return json(parse_string(s, pos));
+        size_t end = s.find_first_of(",} \t\r\n", pos);
+        if (end == std::string::npos) throw std::runtime_error("Invalid JSON: unterminated value");
+        std::string token = s.substr(pos, end - pos);
+        pos = end;
+        if (token == "true") return json(true);
+        if (token == "false") return json(false);
+        if (token == "null") return json();
+        return json(std::stod(token));
+    }
+
+    static std::string quote(const std::string& s) {
+        std::string out = "\"";
+        for (char c : s) {
+            switch (c) {
+                case '"': out += "\\\""; break;
+                case '\\': out += "\\\\"; break;
+                case '\n': out += "\\n"; break;
+                case '\r': out += "\\r"; break;
+                case '\t': out += "\\t"; break;
+                default:
+                    if (static_cast<unsigned char>(c) < 0x20) {
+                        char escaped[7];
+                        std::snprintf(escaped, sizeof(escaped), "\\u%04x", c);
+                        out += escaped;
+                    } else {
+                        out += c;
+                    }
+            }
+        }
+        return out + "\"";
+    }
 
 public:
     json() = default;
@@ -90,57 +199,25 @@ public:
     static json parse(const std::string& str) {
         json result;
         result.type = Type::object_type;
-        
-        
-        std::string trimmed = str;
-        if (!trimmed.empty() && trimmed[0] == '{') {
-            trimmed = trimmed.substr(1);
-        }
-        if (!trimmed.empty() && trimmed.back() == '}') {
-            trimmed = trimmed.substr(0, trimmed.length() - 1);
-        }
-        
         size_t pos = 0;
-        while (pos < trimmed.length()) {
-            size_t quote_start = trimmed.find('"', pos);
-            if (quote_start == std::string::npos) break;
-            
-            size_t quote_end = trimmed.find('"', quote_start + 1);
-            if (quote_end == std::string::npos) break;
-            
-            std::string key = trimmed.substr(quote_start + 1, quote_end - quote_start - 1);
-            
-            size_t colon = trimmed.find(':', quote_end);
-            if (colon == std::string::npos) break;
-            
-            size_t value_start = trimmed.find_first_not_of(" \t", colon + 1);
-            size_t value_end = trimmed.find(',', value_start);
-            if (value_end == std::string::npos) {
-                value_end = trimmed.length();
+
+        expect(str, pos, '{');
+        skip_space(str, pos);
+        if (pos < str.size() && str[pos] == '}') return result;
+
+        while (true) {
+            std::string key = parse_string(str, pos);
+            expect(str, pos, ':');
+            skip_space(str, pos);
+            result.object_value[key] = parse_value(str, pos);
+            skip_space(str, pos);
+            if (pos < str.size() && str[pos] == ',') {
+                ++pos;
+                continue;
             }
-            
-            std::string value_str = trimmed.substr(value_start, value_end - value_start);
-            json value;
-            
-            if (value_str[0] == '"') {
-                value.type = Type::string_type;
-                value.string_value = value_str.substr(1, value_str.length() - 2);
-            } else if (value_str == "true") {
-                value.type = Type::boolean_type;
-                value.boolean_value = true;
-            } else if (value_str == "false") {
-                value.type = Type::boolean_type;
-                value.boolean_value = false;
-            } else {
-                value.type = Type::number_type;
-                value.number_value = std::stod(value_str);
-            }
-            
-            result.object_value[key] = value;
-            pos = value_end + 1;
+            expect(str, pos, '}');
+            return result;
         }
-        
-        return result;
     }
     
     std::string dump() const {
@@ -151,7 +228,7 @@ public:
             bool first = true;
             for (const auto& [key, val] : object_value) {
                 if (!first) oss << ",";
-                oss << "\"" << key << "\":" << val.dump();
+                oss << quote(key) << ":" << val.dump();
                 first = false;
             }
             oss << "}";
@@ -163,7 +240,7 @@ public:
             }
             oss << "]";
         } else if (type == Type::string_type) {
-            oss << "\"" << string_value << "\"";
+            oss << quote(string_value);
         } else if (type == Type::number_type) {
             oss << number_value;
         } else if (type == Type::boolean_type) {

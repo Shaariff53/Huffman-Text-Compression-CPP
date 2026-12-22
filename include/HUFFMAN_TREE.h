@@ -20,11 +20,10 @@ private:
     void generate_codes(HuffmanNode* node, const string& code);
     void delete_tree(HuffmanNode* node);
 
-    void sort_frequency_table();
-
 public:
     HuffmanTree();
- 
+    HuffmanTree(const HuffmanTree&) = delete;
+    HuffmanTree& operator=(const HuffmanTree&) = delete;
 
     void build_tree(const string& text);
 
