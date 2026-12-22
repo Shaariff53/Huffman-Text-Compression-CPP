@@ -361,3 +361,9 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# CMake and runtime output
+build/
+/original_text.txt
+/encoded.txt
+/decoded.txt
+__pycache__/

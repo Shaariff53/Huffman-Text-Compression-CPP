@@ -1,7 +1,0 @@
-"command": "C:/msys64/ucrt64/bin/g++.exe",
-"args": [
-    "-g",
-    "*.cpp",
-    "-o",
-    "SMS.exe"
-]
