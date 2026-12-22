@@ -32,8 +32,8 @@ Frequent characters get short codes and rare characters get long ones. No code i
 Requires a C++17 compiler and CMake 3.10+.
 
 ```bash
-git clone https://github.com/Shaariff53/Huffman-SMS-Compressor.git
-cd Huffman-SMS-Compressor
+git clone https://github.com/Shaariff53/Huffman-Text-Compression-CPP.git
+cd Huffman-Text-Compression-CPP
 cmake -S . -B build
 cmake --build build
 ```
